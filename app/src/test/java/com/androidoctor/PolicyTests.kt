@@ -15,11 +15,11 @@ import org.junit.Test
 class PolicyTests {
     private val cap = 180_000L
 
-    @Test fun interstitialNeverOnFirstOptimize() =
-        assertFalse(shouldShowInterstitial(1, 0, 1_000_000, cap, loaded = true, consent = true))
+    @Test fun interstitialNeverBeforeAnOptimize() =
+        assertFalse(shouldShowInterstitial(0, 0, 1_000_000, cap, loaded = true, consent = true))
 
-    @Test fun interstitialShownOnSecondOptimizeWhenLoaded() =
-        assertTrue(shouldShowInterstitial(2, 0, 1_000_000, cap, loaded = true, consent = true))
+    @Test fun interstitialShownAfterFirstOptimizeWhenLoaded() =
+        assertTrue(shouldShowInterstitial(1, 0, 1_000_000, cap, loaded = true, consent = true))
 
     @Test fun interstitialRespectsCap() {
         assertFalse(shouldShowInterstitial(5, 900_000, 1_000_000, cap, loaded = true, consent = true))

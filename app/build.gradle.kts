@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -10,6 +12,15 @@ plugins {
     id("com.github.triplet.play")
 }
 
+// Release signing values: env var first, then Gradle property, then the untracked local.properties.
+val localProps = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+
+fun signingValue(name: String): String =
+    System.getenv(name) ?: findProperty(name) as? String ?: localProps.getProperty(name) ?: ""
+
 android {
     namespace = "com.androidoctor"
     compileSdk = 36
@@ -18,8 +29,8 @@ android {
         applicationId = "com.androidoctor"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.3.0"
+        versionCode = 10
+        versionName = "1.3.2"
     }
 
     sourceSets {
@@ -29,9 +40,9 @@ android {
     signingConfigs {
         create("release") {
             storeFile = file("../release-keystore.jks")
-            storePassword = System.getenv("KEYSTORE_PASSWORD") ?: findProperty("KEYSTORE_PASSWORD") as? String ?: ""
-            keyAlias = System.getenv("KEY_ALIAS") ?: findProperty("KEY_ALIAS") as? String ?: ""
-            keyPassword = System.getenv("KEY_PASSWORD") ?: findProperty("KEY_PASSWORD") as? String ?: ""
+            storePassword = signingValue("KEYSTORE_PASSWORD")
+            keyAlias = signingValue("KEY_ALIAS")
+            keyPassword = signingValue("KEY_PASSWORD")
         }
     }
 

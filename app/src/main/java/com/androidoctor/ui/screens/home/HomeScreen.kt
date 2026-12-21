@@ -50,7 +50,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.androidoctor.ads.findActivity
 import com.androidoctor.domain.usecase.OptimizeResult
 import com.androidoctor.ui.components.FixRunScreen
-import com.androidoctor.ui.components.NativeAdCard
 import com.androidoctor.ui.components.DocCard
 import com.androidoctor.ui.components.IconBadge
 import com.androidoctor.ui.components.PrimaryButton
@@ -187,8 +186,6 @@ fun HomeScreen(
                 Icon(Icons.Filled.ChevronRight, null, tint = DoctorTheme.colors.onAccentContainer)
             }
         }
-        Spacer(Modifier.height(16.dp))
-        NativeAdCard(Modifier.clip(RoundedCornerShape(20.dp)))
         Spacer(Modifier.height(16.dp))
     }
 }

@@ -22,7 +22,7 @@ import javax.inject.Singleton
 
 /**
  * A standard, closable interstitial shown at a natural break (leaving the result screen).
- * Never before the result, never on the first Optimize, at most one per [CAP_MS].
+ * Never before the result, only after a finished Optimize, at most one per [CAP_MS].
  * The Activity is only ever a parameter of [showIfAllowed], never stored.
  */
 @Singleton
@@ -103,9 +103,9 @@ class InterstitialAdController @Inject constructor(
         private const val TAG = "Ads"
         const val TEST_INTERSTITIAL = "ca-app-pub-3940256099942544/1033173712" // Google's documented test ID
 
-        // OWNER STEP: paste the new Interstitial ad unit ID from AdMob here. Empty means release
+        // AdMob unit of the "Interstitial" format. Empty would mean release
         // builds never request an interstitial. Do not reuse the rewarded or native unit IDs.
-        const val PROD_INTERSTITIAL = ""
+        const val PROD_INTERSTITIAL = "ca-app-pub-3519607474127563/9181683881"
         const val CAP_MS = 3 * 60_000L
     }
 }

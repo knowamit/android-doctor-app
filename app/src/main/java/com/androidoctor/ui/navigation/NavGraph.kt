@@ -21,6 +21,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import com.androidoctor.ui.components.NativeAdCard
+import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -139,10 +146,21 @@ fun DoctorNavGraph(navController: NavHostController) {
             }
         },
     ) { padding ->
+        // One native ad sits above every screen except onboarding. While it is showing it owns
+        // the status bar inset, so screens with their own statusBarsPadding do not double it.
+        var adLoaded by remember { mutableStateOf(false) }
+        val adOn = adLoaded && current != Routes.ONBOARDING
+        Column(Modifier.padding(padding)) {
+        if (current != Routes.ONBOARDING) {
+            NativeAdCard(
+                modifier = if (adOn) Modifier.statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp) else Modifier,
+                onLoadedChange = { adLoaded = it },
+            )
+        }
         NavHost(
             navController = navController,
             startDestination = startDestination,
-            modifier = Modifier.padding(padding),
+            modifier = Modifier.weight(1f).then(if (adOn) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier),
         ) {
             composable(Routes.ONBOARDING) {
                 OnboardingScreen(onFinish = {
@@ -218,6 +236,7 @@ fun DoctorNavGraph(navController: NavHostController) {
             composable(Routes.TRENDS) { TrendsScreen(::back) }
             composable(Routes.BLOATWARE) { DebloatScreen(onBack = ::back, onNeedShizuku = { tab(Routes.SHIZUKU) }) }
             composable(Routes.HEAVY_APPS) { HeavyAppsScreen(::back) }
+        }
         }
     }
 }

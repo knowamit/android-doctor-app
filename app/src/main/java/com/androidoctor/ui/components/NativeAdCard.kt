@@ -9,9 +9,9 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +28,7 @@ import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.nativead.NativeAd
 import com.google.android.gms.ads.nativead.NativeAdOptions
 import com.google.android.gms.ads.nativead.NativeAdView
+import kotlinx.coroutines.delay
 
 // Android Doctor's real native ad unit (Ammroid AdMob account).
 private val NATIVE_AD_UNIT_ID =
@@ -37,15 +38,26 @@ private val NATIVE_AD_UNIT_ID =
 fun NativeAdCard(
     modifier: Modifier = Modifier,
     adUnitId: String = NATIVE_AD_UNIT_ID,
+    onLoadedChange: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
     var nativeAd by remember { mutableStateOf<NativeAd?>(null) }
     var failed by remember { mutableStateOf(false) }
+    var attempt by remember { mutableStateOf(0) }
 
     val consent = androidx.hilt.navigation.compose.hiltViewModel<com.androidoctor.ads.ConsentViewModel>().consent
     val canRequest by consent.canRequestAds.collectAsState()
 
-    DisposableEffect(adUnitId, canRequest) {
+    // The top slot lives as long as the app, so a single no-fill must not blank it for good.
+    LaunchedEffect(failed) {
+        if (failed) {
+            delay(60_000)
+            failed = false
+            attempt++
+        }
+    }
+
+    DisposableEffect(adUnitId, canRequest, attempt) {
         if (!canRequest) return@DisposableEffect onDispose { }
         val loader = AdLoader.Builder(context, adUnitId)
             .forNativeAd { ad ->
@@ -64,7 +76,8 @@ fun NativeAdCard(
     }
 
     val ad = nativeAd
-    if (ad == null || failed) return
+    LaunchedEffect(ad != null) { onLoadedChange(ad != null) }
+    if (ad == null) return
 
     val scheme = androidx.compose.material3.MaterialTheme.colorScheme
     val headlineColor = scheme.onSurface.toArgb()
@@ -75,7 +88,7 @@ fun NativeAdCard(
     val borderColor = com.androidoctor.ui.theme.DoctorTheme.colors.cardBorder.toArgb()
 
     AndroidView(
-        modifier = modifier.fillMaxWidth().height(112.dp),
+        modifier = modifier.fillMaxWidth(),
         factory = { ctx -> buildNativeAdView(ctx, headlineColor, bodyColor, ctaTextColor, ctaBorderColor, surfaceColor, borderColor) },
         update = { view -> bindNativeAd(view, ad) },
     )

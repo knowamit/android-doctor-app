@@ -101,7 +101,7 @@ Upload metadata and screenshots only (no binary)
 [bundle exec] fastlane android bump
 ```
 
-Bump version code for next release
+Bump versionCode and versionName. type:patch (default) | minor | major, or name:1.4.0
 
 ### android release_internal
 
@@ -117,7 +117,7 @@ Full release: bump → build → deploy to internal
 [bundle exec] fastlane android release_production
 ```
 
-Full release: bump → build → deploy to production
+Full release: bump → test → build → deploy to production
 
 ----
 

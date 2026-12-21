@@ -64,6 +64,9 @@ platform :android do
       aab: "app/build/outputs/bundle/release/app-release.aab",
       release_status: "completed",
       skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
     )
   end
 
@@ -77,6 +80,9 @@ platform :android do
       rollout: pct,
       release_status: "inProgress",
       skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
     )
   end
 
@@ -102,6 +108,9 @@ platform :android do
       track_promote_to: "production",
       skip_upload_aab: true,
       skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
     )
   end
 
@@ -117,35 +126,56 @@ platform :android do
 
   # ── Versioning Helpers ────────────────────────────────
 
-  desc "Bump version code for next release"
+  desc "Bump versionCode and versionName. type:patch (default) | minor | major, or name:1.4.0"
   lane :bump do |options|
-    # Read current versionCode from build.gradle.kts
     gradle_file = "../app/build.gradle.kts"
     content = File.read(gradle_file)
-    current = content.match(/versionCode\s*=\s*(\d+)/)[1].to_i
-    new_code = current + 1
-    content.sub!(/versionCode\s*=\s*\d+/, "versionCode = #{new_code}")
+    code = content.match(/versionCode\s*=\s*(\d+)/)[1].to_i
+    name = content.match(/versionName\s*=\s*"([^"]*)"/)[1]
 
-    # Optionally bump versionName
-    if options[:name]
-      content.sub!(/versionName\s*=\s*"[^"]*"/, "versionName = \"#{options[:name]}\"")
+    # Next code must be above both the local file and anything already on Play.
+    on_play = %w[production beta internal].flat_map do |track|
+      begin
+        google_play_track_version_codes(track: track)
+      rescue => e
+        UI.message("No version codes read for #{track}: #{e.message}")
+        []
+      end
+    end
+    UI.user_error!("Could not read version codes from Play") if on_play.empty?
+    new_code = [code, *on_play].max + 1
+
+    new_name = options[:name]
+    unless new_name
+      major, minor, patch = name.split(".").map(&:to_i)
+      minor ||= 0
+      patch ||= 0
+      new_name = case (options[:type] || "patch").to_s
+                 when "major" then "#{major + 1}.0.0"
+                 when "minor" then "#{major}.#{minor + 1}.0"
+                 when "patch" then "#{major}.#{minor}.#{patch + 1}"
+                 else UI.user_error!("type must be patch, minor or major")
+                 end
     end
 
+    content.sub!(/versionCode\s*=\s*\d+/, "versionCode = #{new_code}")
+    content.sub!(/versionName\s*=\s*"[^"]*"/, "versionName = \"#{new_name}\"")
     File.write(gradle_file, content)
-    UI.success("Bumped versionCode: #{current} → #{new_code}")
+    UI.success("versionCode #{code} -> #{new_code}, versionName #{name} -> #{new_name}")
   end
 
   # ── Full Release Pipeline ─────────────────────────────
 
   desc "Full release: bump → build → deploy to internal"
   lane :release_internal do |options|
-    bump(name: options[:name])
+    bump(name: options[:name], type: options[:type])
     deploy_internal
   end
 
-  desc "Full release: bump → build → deploy to production"
+  desc "Full release: bump → test → build → deploy to production"
   lane :release_production do |options|
-    bump(name: options[:name])
+    bump(name: options[:name], type: options[:type])
+    test
     deploy_production
   end
 

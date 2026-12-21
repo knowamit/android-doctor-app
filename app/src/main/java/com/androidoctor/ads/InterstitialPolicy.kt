@@ -10,5 +10,5 @@ fun shouldShowInterstitial(
     consent: Boolean,
 ): Boolean =
     loaded && consent &&
-        optimizeRuns >= 2 && // never on the first Optimize of a process lifetime
+        optimizeRuns >= 1 && // only after a finished Optimize
         (lastShownAt == 0L || now - lastShownAt >= capMs)
